@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>大腦執行功能體驗：倫敦塔概念試玩</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* 全域字體與防誤觸設定 */
+    * {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background-color: #F9F7F3;
+      color: #1E3A5F;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* 溫潤莫蘭迪立體圓珠光澤質感（非3D透視，保留溫潤圓潤立體感） */
+    .bead-style {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+    }
+
+    .bead-red {
+      background: radial-gradient(circle at 32% 30%, #F29B96 0%, #D96B66 58%, #B84D48 100%);
+      box-shadow: 0 4px 8px rgba(184, 77, 72, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+    }
+
+    .bead-yellow {
+      background: radial-gradient(circle at 32% 30%, #F6C978 0%, #E09F3E 58%, #BD8024 100%);
+      box-shadow: 0 4px 8px rgba(189, 128, 36, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    }
+
+    .bead-blue {
+      background: radial-gradient(circle at 32% 30%, #567AA8 0%, #1E3A5F 62%, #12253E 100%);
+      box-shadow: 0 4px 8px rgba(18, 37, 62, 0.32), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+    }
+
+    /* 選取珠子浮起發光效果 */
+    .bead-selected {
+      transform: translateY(-22px) scale(1.07);
+      box-shadow: 0 14px 22px rgba(30, 58, 95, 0.28), 0 0 0 4px rgba(255, 255, 255, 0.92), 0 0 18px rgba(224, 159, 62, 0.7);
+      z-index: 30;
+    }
+
+    /* 溫潤原木質感（柱身與底座） */
+    .wood-peg {
+      background: linear-gradient(90deg, #C8A984 0%, #DEC3A1 45%, #B8966E 100%);
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.45), 1px 2px 4px rgba(92, 68, 42, 0.18);
+    }
+
+    .wood-base {
+      background: linear-gradient(180deg, #CFAF88 0%, #B89367 100%);
+      box-shadow: 0 4px 10px rgba(92, 68, 42, 0.22), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+    }
+
+    /* 違規與提示震動動畫 */
+    @keyframes shakeHorizontal {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shakeHorizontal 0.35s ease-in-out;
+    }
+
+    /* 彈窗淡入動畫 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 拖曳時的幽靈跟隨珠子 */
+    .drag-ghost-bead {
+      position: fixed;
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.1);
+      box-shadow: 0 16px 26px rgba(30, 58, 95, 0.35), 0 0 0 4px rgba(255, 255, 255, 0.92);
+    }
+
+    /* 拖曳經過木柱時的目標感應高亮 */
+    .peg-drop-hover {
+      background-color: rgba(82, 121, 111, 0.14) !important;
+      box-shadow: inset 0 0 0 2px rgba(82, 121, 111, 0.45);
+    }
+
+    .peg-drop-full {
+      background-color: rgba(217, 107, 102, 0.14) !important;
+      box-shadow: inset 0 0 0 2px rgba(217, 107, 102, 0.45);
+    }
+  </style>
+</head>
+<body class="w-screen h-[100dvh] overflow-hidden bg-[#F9F7F3] flex items-center justify-center">
+
+  <!-- 主容器：手機直向滿版無捲動 (100dvh)，寬度限制為手機最佳比例 -->
+  <main id="app-container" class="relative w-full max-w-[440px] h-[100dvh] flex flex-col justify-between px-4 py-3 overflow-hidden bg-[#F9F7F3] select-none">
+
+    <!-- 右上角懸浮「全螢幕」切換按鈕（所有頁面皆可使用） -->
+    <button id="btn-fullscreen-toggle" type="button" title="切換全螢幕" class="fixed top-3 right-3 z-40 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white active:scale-95 text-[#1E3A5F] border border-[#1E3A5F]/15 shadow-sm text-[11px] font-bold flex items-center gap-1.5 transition-all">
+      <svg id="icon-fs-enter" class="w-3.5 h-3.5 text-[#52796F]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+      </svg>
+      <svg id="icon-fs-exit" class="hidden w-3.5 h-3.5 text-[#D96B66]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4m0 5H4m5 0L3 3m12 6V4m0 5h5m-5 0l6-6M9 15v5m0-5H4m5 0l-6 6m12-6v5m0-5h5m-5 0l6 6" />
+      </svg>
+      <span id="text-fs-label">全螢幕</span>
+    </button>
+
+    <!-- ========================================================= -->
+    <!-- 頁面 1：歡迎與規則說明頁（手機直向極簡一屏無捲動）            -->
+    <!-- ========================================================= -->
+    <section id="screen-welcome" class="w-full h-full flex flex-col justify-between py-0.5">
+      
+      <!-- 頂部標題區 -->
+      <header class="text-center space-y-0.5 pt-0.5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#1E3A5F]/10 text-[#1E3A5F] text-xs font-bold">
+          <span>🧠</span>
+          <span>講座現場認知體驗</span>
+        </div>
+        <h1 class="text-[22px] sm:text-2xl font-black text-[#1E3A5F] tracking-tight leading-tight">
+          大腦執行功能體驗：<br/>
+          <span class="text-[#52796F]">倫敦塔概念試玩</span>
+        </h1>
+        <p class="text-[11px] font-medium text-[#1E3A5F]/60">Tower of London Concept Demo</p>
+      </header>
+
+      <!-- 什麼是倫敦塔簡介卡片（放大字級 + 視覺化思維流程圖） -->
+      <div class="bg-white/95 rounded-2xl p-3.5 shadow-xs border border-[#1E3A5F]/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="text-base">🏛️</span>
+            <h2 class="text-sm font-black text-[#1E3A5F]">什麼是「倫敦塔測驗」？</h2>
+          </div>
+          <span class="text-[10px] font-bold text-[#1E3A5F]/60 bg-[#F9F7F3] px-2 py-0.5 rounded-md border border-[#1E3A5F]/10">Tim Shallice 設計</span>
+        </div>
+
+        <p class="text-[13px] text-[#1E3A5F]/90 leading-[1.5] text-justify">
+          這是一項評估大腦前額葉<span class="inline-block px-1.5 py-0.2 rounded bg-[#52796F]/15 text-[#3B5B53] font-bold">前瞻性計劃</span>與<span class="inline-block px-1.5 py-0.2 rounded bg-[#E09F3E]/20 text-[#9E6B19] font-bold">問題解決</span>能力的經典工具。透過三根不同高度的木柱，觀察我們如何在動手前先在腦海排演步驟。
+        </p>
+
+        <!-- 視覺化：大腦前額葉運作三步驟圖解 -->
+        <div class="bg-[#F9F7F3] rounded-xl px-2.5 py-1.5 border border-[#1E3A5F]/10 flex items-center justify-between text-[11px] font-bold text-[#1E3A5F]">
+          <div class="flex items-center gap-1">
+            <span class="w-5 h-5 rounded-full bg-[#1E3A5F]/10 flex items-center justify-center text-xs">🎯</span>
+            <span>觀察目標</span>
+          </div>
+          <span class="text-[#1E3A5F]/35">➔</span>
+          <div class="flex items-center gap-1 text-[#52796F]">
+            <span class="w-5 h-5 rounded-full bg-[#52796F]/15 flex items-center justify-center text-xs">💭</span>
+            <span>腦內推演</span>
+          </div>
+          <span class="text-[#1E3A5F]/35">➔</span>
+          <div class="flex items-center gap-1 text-[#B87D20]">
+            <span class="w-5 h-5 rounded-full bg-[#E09F3E]/20 flex items-center justify-center text-xs">✨</span>
+            <span>精準移動</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 圖示化 3 條規則卡片（放大字級 + 迷你木柱容量圖解） -->
+      <div class="bg-white/95 rounded-2xl p-3.5 shadow-xs border border-[#1E3A5F]/10 space-y-2">
+        <div class="flex items-center justify-between border-b border-[#1E3A5F]/10 pb-1.5">
+          <h2 class="text-sm font-black text-[#1E3A5F]">📋 體驗規則（拖曳或點擊）</h2>
+          <span class="text-[11px] font-bold text-[#52796F] bg-[#52796F]/10 px-2 py-0.5 rounded-full">共 4 關・約 1.5 分鐘</span>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- 左側放大版條列規則 -->
+          <div class="flex-1 space-y-2">
+            <!-- 規則 1 -->
+            <div class="flex items-start gap-2">
+              <div class="w-5 h-5 rounded-lg bg-[#D96B66]/15 text-[#D96B66] font-black text-xs flex items-center justify-center shrink-0 mt-0.5">1</div>
+              <p class="text-[12.5px] text-[#1E3A5F]/90 leading-[1.4]">
+                <strong class="text-[#1E3A5F]">每次只能移動最上層 1 顆珠子</strong>（支援拖曳或點擊）。
+              </p>
+            </div>
+
+            <!-- 規則 2 -->
+            <div class="flex items-start gap-2">
+              <div class="w-5 h-5 rounded-lg bg-[#E09F3E]/20 text-[#B87D20] font-black text-xs flex items-center justify-center shrink-0 mt-0.5">2</div>
+              <p class="text-[12.5px] text-[#1E3A5F]/90 leading-[1.4]">
+                <strong class="text-[#1E3A5F]">容量限制：</strong>左 <span class="font-black text-[#1E3A5F]">3</span>、中 <span class="font-black text-[#1E3A5F]">2</span>、右 <span class="font-black text-[#1E3A5F]">1</span> 顆。
+              </p>
+            </div>
+
+            <!-- 規則 3 -->
+            <div class="flex items-start gap-2">
+              <div class="w-5 h-5 rounded-lg bg-[#52796F]/15 text-[#52796F] font-black text-xs flex items-center justify-center shrink-0 mt-0.5">3</div>
+              <p class="text-[12.5px] text-[#1E3A5F]/90 leading-[1.4]">
+                <strong class="text-[#1E3A5F]">動手前先思考：</strong>用<span class="font-bold text-[#52796F]">最少步數</span>完成！
+              </p>
+            </div>
+          </div>
+
+          <!-- 右側視覺化：三柱容量 (3-2-1) 迷你構造示意圖 -->
+          <div class="w-[88px] shrink-0 bg-[#F9F7F3] rounded-xl p-2 border border-[#1E3A5F]/10 flex flex-col items-center justify-end">
+            <div class="relative w-full h-[64px] flex items-end justify-around px-0.5">
+              <!-- 左柱 3格示意 -->
+              <div class="relative flex flex-col items-center h-full justify-end">
+                <div class="w-2 h-[54px] wood-peg rounded-t-full"></div>
+                <div class="absolute bottom-1.5 flex flex-col-reverse gap-[2px]">
+                  <span class="w-3.5 h-3.5 rounded-full bead-red border border-white/80"></span>
+                  <span class="w-3.5 h-3.5 rounded-full bead-yellow border border-white/80 -translate-y-1 shadow-xs"></span>
+                </div>
+              </div>
+              <!-- 中柱 2格示意 -->
+              <div class="relative flex flex-col items-center h-full justify-end">
+                <div class="w-2 h-[38px] wood-peg rounded-t-full"></div>
+                <div class="absolute bottom-1.5 flex flex-col-reverse gap-[2px]">
+                  <span class="w-3.5 h-3.5 rounded-full bead-blue border border-white/80"></span>
+                </div>
+              </div>
+              <!-- 右柱 1格示意 -->
+              <div class="relative flex flex-col items-center h-full justify-end">
+                <div class="w-2 h-[22px] wood-peg rounded-t-full"></div>
+              </div>
+              <!-- 原木底座 -->
+              <div class="absolute bottom-0 left-0 right-0 h-1.5 wood-base rounded-full"></div>
+            </div>
+            <div class="w-full flex justify-around text-[9.5px] font-black text-[#1E3A5F]/75 pt-1">
+              <span>3顆</span>
+              <span>2顆</span>
+              <span>1顆</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 開始體驗大按鈕 -->
+      <div>
+        <button id="btn-start-game" type="button" class="w-full py-3 rounded-2xl bg-[#1E3A5F] hover:bg-[#162C49] active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-[#1E3A5F]/20 transition-all flex items-center justify-center gap-2">
+          <span>開始體驗（共 4 關）</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 頁尾版權與專業倫理聲明 -->
+      <footer class="bg-[#EDEAE2]/85 rounded-xl p-2 border border-[#1E3A5F]/10">
+        <p class="text-[9.5px] leading-[1.3] text-[#1E3A5F]/75 text-justify">
+          <strong class="text-[#1E3A5F]/90">【版權與專業倫理聲明】</strong>本網頁僅供講座現場參與者體驗「前瞻性計劃」認知概念之非商業教學示範，並非正式心理測驗。正式「倫敦塔測驗（Tower of London, TOL / TOL-DX）」為受正版版權保護之標準化神經心理評估工具，須由具備專業資格之臨床心理師依標準指導語與常模施測解讀。
+        </p>
+      </footer>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 頁面 2：遊戲進行頁（直向上半部目標參考｜下半部大型互動木柱區）  -->
+    <!-- ========================================================= -->
+    <section id="screen-game" class="hidden w-full h-full flex flex-col justify-between">
+      
+      <!-- 1. 頂部狀態列 (預留右上角全螢幕按鈕空間) -->
+      <header class="bg-white/90 rounded-2xl px-3 py-2 mr-20 shadow-xs border border-[#1E3A5F]/10">
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-1.5">
+            <span id="hud-level-badge" class="px-2 py-0.5 rounded-lg bg-[#1E3A5F] text-white text-[11px] font-bold">
+              第 1 / 4 關
+            </span>
+            <span id="hud-level-tag" class="text-[11px] font-bold text-[#52796F]">熱身題</span>
+          </div>
+          <div class="flex items-center gap-1 text-[11px] font-bold text-[#1E3A5F]/75">
+            <span>⏱️</span>
+            <span id="hud-timer" class="font-mono text-[#E09F3E]">0.0s</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-[#1E3A5F]/10 text-center">
+          <div class="bg-[#F9F7F3] rounded-lg py-0.5 px-1.5 flex items-center justify-center gap-1">
+            <span class="text-[10px] text-[#1E3A5F]/65">目標最少</span>
+            <strong id="hud-min-moves" class="text-xs font-black text-[#52796F]">2 步</strong>
+          </div>
+          <div class="bg-[#F9F7F3] rounded-lg py-0.5 px-1.5 flex items-center justify-center gap-1">
+            <span class="text-[10px] text-[#1E3A5F]/65">目前步數</span>
+            <strong id="hud-current-moves" class="text-xs font-black text-[#1E3A5F]">0 步</strong>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2. 上半部（目標參考區）：縮小版目標排列圖 -->
+      <div class="bg-white/85 rounded-2xl px-3.5 py-2 border border-[#1E3A5F]/10 shadow-xs flex flex-col items-center">
+        <div class="w-full flex items-center justify-between mb-0.5">
+          <span class="text-[11px] font-bold text-[#1E3A5F]/75 flex items-center gap-1">
+            🎯 目標狀態（請排成這個樣子）
+          </span>
+          <span id="hud-violation-badge" class="text-[10px] font-bold text-[#1E3A5F]/55 bg-[#1E3A5F]/5 px-2 py-0.5 rounded-full">
+            違規：<span id="hud-violations">0</span> 次
+          </span>
+        </div>
+
+        <!-- 目標三根木柱圖示 -->
+        <div class="relative w-full max-w-[230px] h-[78px] flex items-end justify-around px-3 pt-1">
+          <!-- 左柱目標 -->
+          <div class="relative flex flex-col items-center w-12 h-full justify-end">
+            <div class="w-2.5 h-[66px] wood-peg rounded-t-full z-0"></div>
+            <div id="target-peg-0" class="absolute bottom-2 flex flex-col-reverse items-center gap-[2px] z-10"></div>
+          </div>
+          <!-- 中柱目標 -->
+          <div class="relative flex flex-col items-center w-12 h-full justify-end">
+            <div class="w-2.5 h-[46px] wood-peg rounded-t-full z-0"></div>
+            <div id="target-peg-1" class="absolute bottom-2 flex flex-col-reverse items-center gap-[2px] z-10"></div>
+          </div>
+          <!-- 右柱目標 -->
+          <div class="relative flex flex-col items-center w-12 h-full justify-end">
+            <div class="w-2.5 h-[26px] wood-peg rounded-t-full z-0"></div>
+            <div id="target-peg-2" class="absolute bottom-2 flex flex-col-reverse items-center gap-[2px] z-10"></div>
+          </div>
+          <!-- 原木底座 -->
+          <div class="absolute bottom-0 left-2 right-2 h-2 wood-base rounded-full"></div>
+        </div>
+      </div>
+
+      <!-- 3. 動態友善提示條 -->
+      <div id="game-feedback-banner" class="min-h-[26px] px-3 py-1 rounded-xl bg-[#1E3A5F]/8 text-[#1E3A5F] text-[11.5px] font-bold text-center flex items-center justify-center transition-all duration-200">
+        👆 按住珠子拖曳，或點擊木柱移動最上方珠子
+      </div>
+
+      <!-- 4. 下半部（互動操作區）：大型觸控三根木柱 -->
+      <div id="play-board-wrapper" class="relative flex-1 max-h-[250px] bg-white rounded-3xl px-3 pt-4 pb-2.5 shadow-sm border border-[#1E3A5F]/10 flex flex-col justify-end items-center touch-none">
+        
+        <!-- 三根觸控木柱區域 -->
+        <div class="relative w-full h-[182px] flex items-end justify-around px-1 z-10">
+          
+          <!-- 左柱 (容量 3) -->
+          <div data-peg="0" class="peg-zone group relative flex-1 h-full flex flex-col items-center justify-end cursor-pointer rounded-2xl transition-colors active:bg-[#1E3A5F]/5">
+            <div class="wood-peg w-4 h-[146px] rounded-t-full z-0 pointer-events-none"></div>
+            <div id="play-peg-0" class="absolute bottom-0 flex flex-col-reverse items-center gap-1 z-10"></div>
+          </div>
+
+          <!-- 中柱 (容量 2) -->
+          <div data-peg="1" class="peg-zone group relative flex-1 h-full flex flex-col items-center justify-end cursor-pointer rounded-2xl transition-colors active:bg-[#1E3A5F]/5">
+            <div class="wood-peg w-4 h-[100px] rounded-t-full z-0 pointer-events-none"></div>
+            <div id="play-peg-1" class="absolute bottom-0 flex flex-col-reverse items-center gap-1 z-10"></div>
+          </div>
+
+          <!-- 右柱 (容量 1) -->
+          <div data-peg="2" class="peg-zone group relative flex-1 h-full flex flex-col items-center justify-end cursor-pointer rounded-2xl transition-colors active:bg-[#1E3A5F]/5">
+            <div class="wood-peg w-4 h-[54px] rounded-t-full z-0 pointer-events-none"></div>
+            <div id="play-peg-2" class="absolute bottom-0 flex flex-col-reverse items-center gap-1 z-10"></div>
+          </div>
+
+        </div>
+
+        <!-- 溫潤原木底座 -->
+        <div class="w-full h-3.5 wood-base rounded-xl z-20 mt-0.5"></div>
+
+        <!-- 容量小點與柱名提示 -->
+        <div class="w-full flex items-center justify-around pt-1.5 text-[11px] font-bold text-[#1E3A5F]/75">
+          <div class="flex flex-col items-center gap-0.5">
+            <span>左柱 (3顆)</span>
+            <div class="flex gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#1E3A5F]/40"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#1E3A5F]/40"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#1E3A5F]/40"></span>
+            </div>
+          </div>
+          <div class="flex flex-col items-center gap-0.5">
+            <span>中柱 (2顆)</span>
+            <div class="flex gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#1E3A5F]/40"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#1E3A5F]/40"></span>
+            </div>
+          </div>
+          <div class="flex flex-col items-center gap-0.5">
+            <span>右柱 (1顆)</span>
+            <div class="flex gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#1E3A5F]/40"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 底部功能操作按鈕 -->
+      <div class="pt-0.5">
+        <button id="btn-reset-level" type="button" class="w-full py-2 px-4 rounded-xl bg-white hover:bg-[#EDEAE2] active:scale-[0.98] text-[#1E3A5F] font-bold text-xs border border-[#1E3A5F]/15 shadow-xs transition-all flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-[#D96B66]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>重新本關（重置起始位置）</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 過關過場提示彈窗 (Modal Overlay)                          -->
+    <!-- ========================================================= -->
+    <div id="modal-level-clear" class="hidden fixed inset-0 z-50 bg-[#1E3A5F]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] bg-[#F9F7F3] rounded-3xl p-5 shadow-2xl border border-white animate-pop text-center space-y-3.5">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-[#52796F]/15 text-2xl flex items-center justify-center">
+          🎉
+        </div>
+        <div class="space-y-0.5">
+          <h3 id="clear-title" class="text-lg font-black text-[#1E3A5F]">第 1 關完成！</h3>
+          <p id="clear-subtitle" class="text-xs font-bold text-[#52796F]">太棒了！精準達成最少步數！</p>
+        </div>
+
+        <!-- 單關表現數據卡片 -->
+        <div class="bg-white rounded-2xl p-3 border border-[#1E3A5F]/10 space-y-2 text-xs">
+          <div class="flex justify-between items-center">
+            <span class="text-[#1E3A5F]/70">步數表現：</span>
+            <strong id="clear-moves-summary" class="text-[#1E3A5F] font-black">目標 2 步，你用了 2 步</strong>
+          </div>
+          <div class="flex justify-between items-center border-t border-[#1E3A5F]/10 pt-2">
+            <span class="text-[#1E3A5F]/70">啟動思考時間（動手前）：</span>
+            <strong id="clear-init-time" class="text-[#E09F3E] font-black">2.4 秒</strong>
+          </div>
+          <div class="flex justify-between items-center border-t border-[#1E3A5F]/10 pt-2">
+            <span class="text-[#1E3A5F]/70">本關總執行時間：</span>
+            <strong id="clear-exec-time" class="text-[#52796F] font-black">4.8 秒</strong>
+          </div>
+        </div>
+
+        <button id="btn-next-level" type="button" class="w-full py-3 rounded-2xl bg-[#52796F] hover:bg-[#43645B] active:scale-[0.98] text-white font-bold text-sm shadow-md transition-all">
+          下一關 →
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 頁面 3：結算與「大腦使用說明書」直向視覺化回饋頁             -->
+    <!-- ========================================================= -->
+    <section id="screen-result" class="hidden w-full h-full flex flex-col justify-between py-0.5">
+      
+      <!-- 頂部標題 -->
+      <header class="text-center space-y-0.5">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#E09F3E]/20 text-[#9E6B19] text-[10px] font-bold">
+          ✨ 4 關體驗完成
+        </span>
+        <h2 class="text-lg sm:text-xl font-black text-[#1E3A5F]">你的「大腦使用說明書」</h2>
+      </header>
+
+      <!-- 三項核心臨床指標摘要 -->
+      <div class="grid grid-cols-3 gap-1.5">
+        <div class="bg-white rounded-xl p-1.5 text-center border border-[#1E3A5F]/10 shadow-xs">
+          <span class="block text-[9.5px] font-bold text-[#1E3A5F]/60">平均思考時間</span>
+          <strong id="res-avg-init" class="text-sm font-black text-[#E09F3E]">0.0 秒</strong>
+        </div>
+        <div class="bg-white rounded-xl p-1.5 text-center border border-[#1E3A5F]/10 shadow-xs">
+          <span class="block text-[9.5px] font-bold text-[#1E3A5F]/60">總多餘步數</span>
+          <strong id="res-extra-moves" class="text-sm font-black text-[#D96B66]">0 步</strong>
+        </div>
+        <div class="bg-white rounded-xl p-1.5 text-center border border-[#1E3A5F]/10 shadow-xs">
+          <span class="block text-[9.5px] font-bold text-[#1E3A5F]/60">總耗時 (違規)</span>
+          <strong id="res-total-time" class="text-sm font-black text-[#52796F]">0.0 秒</strong>
+          <span class="text-[8.5px] text-[#1E3A5F]/50 block -mt-0.5">違規 <span id="res-total-violations">0</span> 次</span>
+        </div>
+      </div>
+
+      <!-- 視覺化圖表區：2D 四象限落點圖 + 各關效率長條圖 -->
+      <div class="bg-white rounded-2xl p-2.5 border border-[#1E3A5F]/10 shadow-xs space-y-2">
+        <div class="flex items-center justify-between text-[10px] font-bold text-[#1E3A5F]/80">
+          <span>📍 大腦認知風格 2D 落點圖</span>
+          <span class="text-[9px] font-normal text-[#1E3A5F]/55">橫軸：思考時間｜縱軸：精準度</span>
+        </div>
+
+        <!-- 2D 四象限座標圖 -->
+        <div class="relative w-full h-[86px] bg-[#F9F7F3] rounded-xl border border-[#1E3A5F]/15 overflow-hidden">
+          <div class="grid grid-cols-2 grid-rows-2 w-full h-full text-[9.5px] font-bold">
+            <!-- 左上：敏捷直覺行動型 -->
+            <div id="quad-tl" class="border-r border-b border-dashed border-[#1E3A5F]/20 p-1.5 flex items-start justify-start text-[#1E3A5F]/45 transition-colors">
+              <span>⚡ 敏捷直覺行動型</span>
+            </div>
+            <!-- 右上：深思熟慮規劃型 -->
+            <div id="quad-tr" class="border-b border-dashed border-[#1E3A5F]/20 p-1.5 flex items-start justify-end text-[#1E3A5F]/45 transition-colors">
+              <span>🧭 深思熟慮規劃型</span>
+            </div>
+            <!-- 左下：邊做邊試衝動型 -->
+            <div id="quad-bl" class="border-r border-dashed border-[#1E3A5F]/20 p-1.5 flex items-end justify-start text-[#1E3A5F]/45 transition-colors">
+              <span>🚀 邊做邊試衝動型</span>
+            </div>
+            <!-- 右下：高負荷卡關體驗型 -->
+            <div id="quad-br" class="p-1.5 flex items-end justify-end text-[#1E3A5F]/45 transition-colors">
+              <span>🧩 高負荷卡關體驗型</span>
+            </div>
+          </div>
+
+          <!-- 玩家動態落點光標 -->
+          <div id="quadrant-player-dot" class="absolute w-3.5 h-3.5 -ml-[7px] -mt-[7px] rounded-full bg-[#D96B66] border-2 border-white shadow-md flex items-center justify-center transition-all duration-500" style="left: 50%; top: 50%;">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D96B66] opacity-75"></span>
+          </div>
+        </div>
+
+        <!-- 各關步數效率視覺化長條圖 -->
+        <div class="pt-0.5">
+          <div class="flex items-center justify-between text-[10px] font-bold text-[#1E3A5F]/80 mb-1">
+            <span>📊 各關步數效率與思考時間</span>
+            <div class="flex items-center gap-2 text-[9px] font-normal text-[#1E3A5F]/60">
+              <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-xs bg-[#52796F] inline-block"></i>最佳步數</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-xs bg-[#E09F3E] inline-block"></i>多餘步數</span>
+            </div>
+          </div>
+          <div id="res-visual-bars" class="space-y-1">
+            <!-- JS 動態生成 4 關長條圖 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 四象限大腦風格深度解析卡片 -->
+      <div id="profile-card" class="bg-white rounded-2xl p-3 shadow-xs border border-[#1E3A5F]/10 space-y-1">
+        <div class="flex items-center gap-2">
+          <div id="profile-icon" class="w-7 h-7 rounded-xl bg-[#52796F]/15 text-base flex items-center justify-center shrink-0">
+            🧭
+          </div>
+          <div>
+            <span class="text-[9.5px] font-bold text-[#52796F] uppercase tracking-wider block">你的大腦規劃風格</span>
+            <h3 id="profile-title" class="text-sm font-black text-[#1E3A5F] leading-tight">深思熟慮規劃型</h3>
+          </div>
+        </div>
+
+        <p id="profile-desc" class="text-[11px] text-[#1E3A5F]/85 leading-[1.42] text-justify bg-[#F9F7F3] p-2 rounded-xl border border-[#1E3A5F]/10">
+          解說載入中...
+        </p>
+      </div>
+
+      <!-- 再玩一次按鈕與精簡版權聲明 -->
+      <div class="space-y-1">
+        <button id="btn-play-again" type="button" class="w-full py-2.5 rounded-2xl bg-[#1E3A5F] hover:bg-[#162C49] active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-md transition-all">
+          ↻ 再玩一次（重新體驗 4 關）
+        </button>
+        <p class="text-[9px] leading-[1.25] text-[#1E3A5F]/65 text-center px-1">
+          ※ 僅供講座概念體驗；正式倫敦塔測驗具正版版權，需由專業人士依標準程序施測，本結果不具臨床診斷效力。
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. 倫敦塔核心結構常數與 4 道漸進式關卡定義
+    // =========================================================
+    const PEG_CAPACITIES = [3, 2, 1];
+    const PEG_NAMES = ['左柱', '中柱', '右柱'];
+    const BEAD_STYLES = {
+      R: { class: 'bead-red', label: '紅' },
+      Y: { class: 'bead-yellow', label: '黃' },
+      B: { class: 'bead-blue', label: '藍' }
+    };
+
+    const RAW_LEVELS = [
+      {
+        id: 1,
+        tag: '熱身題',
+        start: [['R', 'Y'], ['B'], []],
+        target: [['R'], ['B', 'Y'], []]
+      },
+      {
+        id: 2,
+        tag: '進階題',
+        start: [['R', 'Y'], ['B'], []],
+        target: [['R', 'B'], ['Y'], []]
+      },
+      {
+        id: 3,
+        tag: '逆向拆解',
+        start: [['R', 'Y'], ['B'], []],
+        target: [['B', 'Y', 'R'], [], []]
+      },
+      {
+        id: 4,
+        tag: '高階規劃',
+        start: [['R', 'Y'], ['B'], []],
+        target: [['Y', 'B', 'R'], [], []]
+      }
+    ];
+
+    // =========================================================
+    // 2. 內建廣度優先搜尋 (BFS) 最短路徑驗證演算法
+    // =========================================================
+    function serializeState(state) {
+      return state.map(peg => peg.join('')).join('|');
+    }
+
+    function cloneState(state) {
+      return state.map(peg => [...peg]);
+    }
+
+    function computeMinMovesBFS(startState, targetState) {
+      const targetKey = serializeState(targetState);
+      const startKey = serializeState(startState);
+      if (startKey === targetKey) return 0;
+
+      const queue = [{ state: cloneState(startState), depth: 0 }];
+      const visited = new Set([startKey]);
+
+      while (queue.length > 0) {
+        const { state, depth } = queue.shift();
+        for (let from = 0; from < 3; from++) {
+          if (state[from].length === 0) continue;
+          for (let to = 0; to < 3; to++) {
+            if (from === to) continue;
+            if (state[to].length >= PEG_CAPACITIES[to]) continue;
+
+            const nextState = cloneState(state);
+            const bead = nextState[from].pop();
+            nextState[to].push(bead);
+
+            const key = serializeState(nextState);
+            if (key === targetKey) {
+              return depth + 1;
+            }
+            if (!visited.has(key)) {
+              visited.add(key);
+              queue.push({ state: nextState, depth: depth + 1 });
+            }
+          }
+        }
+      }
+      return -1;
+    }
+
+    // 啟動時自動驗證所有關卡的最少步數
+    const LEVELS = RAW_LEVELS.map(lvl => ({
+      ...lvl,
+      minMoves: computeMinMovesBFS(lvl.start, lvl.target)
+    }));
+
+    // =========================================================
+    // 3. 應用程式狀態與 DOM 元素參照
+    // =========================================================
+    const appState = {
+      currentLevelIdx: 0,
+      pegs: [[], [], []],
+      selectedPeg: null,
+      moves: 0,
+      violations: 0,
+      levelStartTime: 0,
+      firstActionTime: null,
+      timerInterval: null,
+      isTransitioning: false,
+      results: []
+    };
+
+    const dragState = {
+      isPointerDown: false,
+      isDragging: false,
+      fromPeg: null,
+      beadColor: null,
+      startX: 0,
+      startY: 0,
+      ghostEl: null,
+      hoveredPeg: null
+    };
+
+    const dom = {
+      screens: {
+        welcome: document.getElementById('screen-welcome'),
+        game: document.getElementById('screen-game'),
+        result: document.getElementById('screen-result')
+      },
+      hudLevelBadge: document.getElementById('hud-level-badge'),
+      hudLevelTag: document.getElementById('hud-level-tag'),
+      hudMinMoves: document.getElementById('hud-min-moves'),
+      hudCurrentMoves: document.getElementById('hud-current-moves'),
+      hudTimer: document.getElementById('hud-timer'),
+      hudViolations: document.getElementById('hud-violations'),
+      feedbackBanner: document.getElementById('game-feedback-banner'),
+      playBoardWrapper: document.getElementById('play-board-wrapper'),
+      targetPegs: [
+        document.getElementById('target-peg-0'),
+        document.getElementById('target-peg-1'),
+        document.getElementById('target-peg-2')
+      ],
+      playPegs: [
+        document.getElementById('play-peg-0'),
+        document.getElementById('play-peg-1'),
+        document.getElementById('play-peg-2')
+      ],
+      pegZones: Array.from(document.querySelectorAll('.peg-zone')),
+      modalClear: document.getElementById('modal-level-clear'),
+      clearTitle: document.getElementById('clear-title'),
+      clearSubtitle: document.getElementById('clear-subtitle'),
+      clearMovesSummary: document.getElementById('clear-moves-summary'),
+      clearInitTime: document.getElementById('clear-init-time'),
+      clearExecTime: document.getElementById('clear-exec-time'),
+      btnNextLevel: document.getElementById('btn-next-level')
+    };
+
+    // =========================================================
+    // 4. 畫面切換與提示訊息控制
+    // =========================================================
+    function showScreen(screenName) {
+      Object.values(dom.screens).forEach(el => el.classList.add('hidden'));
+      dom.screens[screenName].classList.remove('hidden');
+    }
+
+    function setFeedback(text, type = 'normal') {
+      dom.feedbackBanner.textContent = text;
+      dom.feedbackBanner.className = 'px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-bold text-center transition-all duration-200 truncate max-w-full ';
+      if (type === 'error') {
+        dom.feedbackBanner.className += 'bg-[#D96B66]/20 text-[#B84D48]';
+      } else if (type === 'active') {
+        dom.feedbackBanner.className += 'bg-[#E09F3E]/25 text-[#9E6B19]';
+      } else if (type === 'success') {
+        dom.feedbackBanner.className += 'bg-[#52796F]/20 text-[#3B5B53]';
+      } else {
+        dom.feedbackBanner.className += 'bg-[#1E3A5F]/8 text-[#1E3A5F]';
+      }
+    }
+
+    function recordViolation(message) {
+      appState.violations += 1;
+      dom.hudViolations.textContent = appState.violations;
+      setFeedback(`⚠️ ${message}`, 'error');
+      dom.playBoardWrapper.classList.remove('animate-shake');
+      void dom.playBoardWrapper.offsetWidth;
+      dom.playBoardWrapper.classList.add('animate-shake');
+    }
+
+    // =========================================================
+    // 5. 渲染目標狀態圖與互動操作木柱
+    // =========================================================
+    function renderTargetBoard(targetState) {
+      for (let i = 0; i < 3; i++) {
+        const container = dom.targetPegs[i];
+        container.innerHTML = '';
+        targetState[i].forEach(color => {
+          const bead = document.createElement('div');
+          bead.className = `w-5 h-5 rounded-full ${BEAD_STYLES[color].class} border border-white/60`;
+          container.appendChild(bead);
+        });
+      }
+    }
+
+    function renderPlayBoard() {
+      for (let i = 0; i < 3; i++) {
+        const container = dom.playPegs[i];
+        container.innerHTML = '';
+        const stack = appState.pegs[i];
+        stack.forEach((color, idx) => {
+          const isTop = idx === stack.length - 1;
+          const isSelected = isTop && appState.selectedPeg === i && !dragState.isDragging;
+          const isBeingDragged = isTop && dragState.isDragging && dragState.fromPeg === i;
+
+          const bead = document.createElement('div');
+          bead.dataset.peg = i;
+          bead.dataset.isTop = isTop ? '1' : '0';
+          bead.className = [
+            'bead-item w-11 h-11 rounded-full bead-style border-2 border-white/75 flex items-center justify-center',
+            BEAD_STYLES[color].class,
+            isSelected ? 'bead-selected' : '',
+            isBeingDragged ? 'opacity-25 scale-90' : ''
+          ].join(' ');
+          container.appendChild(bead);
+        });
+      }
+    }
+
+    // =========================================================
+    // 6. 珠子移動核心邏輯與過關檢查
+    // =========================================================
+    function recordFirstActionIfNeeded() {
+      if (appState.firstActionTime === null) {
+        appState.firstActionTime = performance.now();
+      }
+    }
+
+    function executeMove(fromPeg, toPeg) {
+      if (fromPeg === toPeg) {
+        appState.selectedPeg = null;
+        renderPlayBoard();
+        setFeedback('👆 按住珠子拖曳，或點擊木柱移動最上方珠子', 'normal');
+        return true;
+      }
+
+      if (appState.pegs[fromPeg].length === 0) {
+        appState.selectedPeg = null;
+        renderPlayBoard();
+        return false;
+      }
+
+      if (appState.pegs[toPeg].length >= PEG_CAPACITIES[toPeg]) {
+        recordViolation(`${PEG_NAMES[toPeg]}最多只能放 ${PEG_CAPACITIES[toPeg]} 顆珠子喔！`);
+        appState.selectedPeg = null;
+        renderPlayBoard();
+        return false;
+      }
+
+      recordFirstActionIfNeeded();
+      const bead = appState.pegs[fromPeg].pop();
+      appState.pegs[toPeg].push(bead);
+      appState.moves += 1;
+      appState.selectedPeg = null;
+
+      dom.hudCurrentMoves.textContent = `${appState.moves} 步`;
+      renderPlayBoard();
+      setFeedback(`已將${BEAD_STYLES[bead].label}珠移至${PEG_NAMES[toPeg]}`, 'success');
+
+      checkWinCondition();
+      return true;
+    }
+
+    function checkWinCondition() {
+      const currentLevel = LEVELS[appState.currentLevelIdx];
+      if (serializeState(appState.pegs) === serializeState(currentLevel.target)) {
+        onLevelComplete();
+      }
+    }
+
+    // =========================================================
+    // 7. 拖曳 (Drag & Drop) 與點擊 (Tap-to-Move) 混合互動處理
+    // =========================================================
+    function clearPegHoverHighlights() {
+      dom.pegZones.forEach(zone => {
+        zone.classList.remove('peg-drop-hover', 'peg-drop-full');
+      });
+    }
+
+    function cleanupDragState() {
+      if (dragState.ghostEl) {
+        dragState.ghostEl.remove();
+        dragState.ghostEl = null;
+      }
+      clearPegHoverHighlights();
+      dragState.isPointerDown = false;
+      dragState.isDragging = false;
+      dragState.fromPeg = null;
+      dragState.beadColor = null;
+      dragState.hoveredPeg = null;
+    }
+
+    function getPegIndexAtPoint(clientX, clientY) {
+      for (let i = 0; i < dom.pegZones.length; i++) {
+        const rect = dom.pegZones[i].getBoundingClientRect();
+        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+          return i;
+        }
+      }
+      return null;
+    }
+
+    function handleBoardPointerDown(e) {
+      if (appState.isTransitioning) return;
+
+      // 檢查是否點擊到被壓在下方的珠子
+      const beadEl = e.target.closest('.bead-item');
+      if (beadEl && beadEl.dataset.isTop === '0') {
+        recordViolation('只能移動最上面那顆珠子喔！');
+        return;
+      }
+
+      const pegZone = e.target.closest('.peg-zone');
+      if (!pegZone) return;
+      const pegIdx = Number(pegZone.dataset.peg);
+
+      // 若目前已經有選取的珠子，直接執行點擊移動 (Tap-to-Move 第二下)
+      if (appState.selectedPeg !== null) {
+        executeMove(appState.selectedPeg, pegIdx);
+        return;
+      }
+
+      // 若點擊空柱且未選取任何珠子
+      if (appState.pegs[pegIdx].length === 0) {
+        recordViolation(`${PEG_NAMES[pegIdx]}目前沒有珠子可以移動喔！`);
+        return;
+      }
+
+      // 準備進入拖曳或點擊選取狀態
+      const stack = appState.pegs[pegIdx];
+      dragState.isPointerDown = true;
+      dragState.isDragging = false;
+      dragState.fromPeg = pegIdx;
+      dragState.beadColor = stack[stack.length - 1];
+      dragState.startX = e.clientX;
+      dragState.startY = e.clientY;
+    }
+
+    function handleWindowPointerMove(e) {
+      if (!dragState.isPointerDown) return;
+
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      const distance = Math.hypot(dx, dy);
+
+      // 移動超過 8px 判定為拖曳模式
+      if (!dragState.isDragging && distance > 8) {
+        dragState.isDragging = true;
+        appState.selectedPeg = null;
+        renderPlayBoard();
+
+        const ghost = document.createElement('div');
+        ghost.className = `drag-ghost-bead ${BEAD_STYLES[dragState.beadColor].class}`;
+        document.body.appendChild(ghost);
+        dragState.ghostEl = ghost;
+        setFeedback(`拖曳${BEAD_STYLES[dragState.beadColor].label}珠至目標木柱放開`, 'active');
+      }
+
+      if (dragState.isDragging && dragState.ghostEl) {
+        dragState.ghostEl.style.left = `${e.clientX}px`;
+        dragState.ghostEl.style.top = `${e.clientY}px`;
+
+        const targetPeg = getPegIndexAtPoint(e.clientX, e.clientY);
+        clearPegHoverHighlights();
+        dragState.hoveredPeg = targetPeg;
+
+        if (targetPeg !== null && targetPeg !== dragState.fromPeg) {
+          const isFull = appState.pegs[targetPeg].length >= PEG_CAPACITIES[targetPeg];
+          dom.pegZones[targetPeg].classList.add(isFull ? 'peg-drop-full' : 'peg-drop-hover');
+        }
+      }
+    }
+
+    function handleWindowPointerUp(e) {
+      if (!dragState.isPointerDown) return;
+
+      const wasDragging = dragState.isDragging;
+      const fromPeg = dragState.fromPeg;
+      const dropPeg = getPegIndexAtPoint(e.clientX, e.clientY);
+      cleanupDragState();
+
+      if (wasDragging) {
+        if (dropPeg !== null) {
+          executeMove(fromPeg, dropPeg);
+        } else {
+          renderPlayBoard();
+          setFeedback('已取消拖曳，請重新選擇要移動的珠子', 'normal');
+        }
+      } else {
+        // 未超過拖曳門檻 -> 視為 Tap-to-Move 第一下選取珠子
+        recordFirstActionIfNeeded();
+        appState.selectedPeg = fromPeg;
+        renderPlayBoard();
+        const beadColor = appState.pegs[fromPeg][appState.pegs[fromPeg].length - 1];
+        setFeedback(`已選取${PEG_NAMES[fromPeg]}的${BEAD_STYLES[beadColor].label}珠，請點選目標木柱`, 'active');
+      }
+    }
+
+    // =========================================================
+    // 8. 關卡載入、計時器與過關結算
+    // =========================================================
+    function loadLevel(idx) {
+      if (appState.timerInterval) {
+        clearInterval(appState.timerInterval);
+      }
+      cleanupDragState();
+
+      const level = LEVELS[idx];
+      appState.currentLevelIdx = idx;
+      appState.pegs = cloneState(level.start);
+      appState.selectedPeg = null;
+      appState.moves = 0;
+      appState.violations = 0;
+      appState.levelStartTime = performance.now();
+      appState.firstActionTime = null;
+      appState.isTransitioning = false;
+
+      dom.hudLevelBadge.textContent = `第 ${idx + 1} / ${LEVELS.length} 關`;
+      dom.hudLevelTag.textContent = level.tag;
+      dom.hudMinMoves.textContent = `${level.minMoves} 步`;
+      dom.hudCurrentMoves.textContent = '0 步';
+      dom.hudViolations.textContent = '0';
+      dom.hudTimer.textContent = '0.0s';
+
+      renderTargetBoard(level.target);
+      renderPlayBoard();
+      setFeedback('👆 按住珠子拖曳，或點擊木柱移動最上方珠子', 'normal');
+
+      appState.timerInterval = setInterval(() => {
+        const elapsed = (performance.now() - appState.levelStartTime) / 1000;
+        dom.hudTimer.textContent = `${elapsed.toFixed(1)}s`;
+      }, 100);
+    }
+
+    function onLevelComplete() {
+      appState.isTransitioning = true;
+      if (appState.timerInterval) {
+        clearInterval(appState.timerInterval);
+      }
+
+      const endTime = performance.now();
+      const execSec = (endTime - appState.levelStartTime) / 1000;
+      const initSec = appState.firstActionTime
+        ? (appState.firstActionTime - appState.levelStartTime) / 1000
+        : execSec;
+
+      const level = LEVELS[appState.currentLevelIdx];
+      const extraMoves = Math.max(0, appState.moves - level.minMoves);
+
+      appState.results.push({
+        levelId: level.id,
+        tag: level.tag,
+        minMoves: level.minMoves,
+        actualMoves: appState.moves,
+        extraMoves,
+        initTime: initSec,
+        execTime: execSec,
+        violations: appState.violations
+      });
+
+      dom.clearTitle.textContent = `第 ${level.id} 關完成！`;
+      dom.clearSubtitle.textContent = extraMoves === 0
+        ? '太棒了！精準達成最少步數！'
+        : '順利過關！大腦成功找到解法囉！';
+      dom.clearMovesSummary.textContent = `目標 ${level.minMoves} 步，你用了 ${appState.moves} 步`;
+      dom.clearInitTime.textContent = `${initSec.toFixed(1)} 秒`;
+      dom.clearExecTime.textContent = `${execSec.toFixed(1)} 秒`;
+
+      dom.btnNextLevel.textContent = appState.currentLevelIdx < LEVELS.length - 1
+        ? '下一關 →'
+        : '查看我的「大腦使用說明書」 →';
+
+      setTimeout(() => {
+        dom.modalClear.classList.remove('hidden');
+      }, 280);
+    }
+
+    // =========================================================
+    // 9. 最終結算頁與四象限「大腦使用說明書」視覺化分析
+    // =========================================================
+    function showFinalResults() {
+      showScreen('result');
+
+      const totalCount = appState.results.length;
+      const avgInit = appState.results.reduce((sum, r) => sum + r.initTime, 0) / totalCount;
+      const totalExtra = appState.results.reduce((sum, r) => sum + r.extraMoves, 0);
+      const totalTime = appState.results.reduce((sum, r) => sum + r.execTime, 0);
+      const totalViolations = appState.results.reduce((sum, r) => sum + r.violations, 0);
+
+      document.getElementById('res-avg-init').textContent = `${avgInit.toFixed(1)} 秒`;
+      document.getElementById('res-extra-moves').textContent = `${totalExtra} 步`;
+      document.getElementById('res-total-time').textContent = `${totalTime.toFixed(1)} 秒`;
+      document.getElementById('res-total-violations').textContent = totalViolations;
+
+      // 四象限判定（以平均思考時間 3.5 秒與總多餘步數 2 步為分界）
+      const isLongThinking = avgInit >= 3.5;
+      const isHighAccuracy = totalExtra <= 2;
+
+      const quadIds = ['quad-tl', 'quad-tr', 'quad-bl', 'quad-br'];
+      quadIds.forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove('bg-[#52796F]/15', 'text-[#1E3A5F]');
+        el.classList.add('text-[#1E3A5F]/45');
+      });
+
+      let profile = {};
+      let activeQuadId = '';
+
+      if (isLongThinking && isHighAccuracy) {
+        activeQuadId = 'quad-tr';
+        profile = {
+          icon: '🧭',
+          title: '深思熟慮規劃型',
+          desc: '你習慣在動手前先在腦海中模擬步驟（前瞻性計劃），確認路徑後才精準出手，這正是大腦前額葉執行功能穩定發揮的典型表現！'
+        };
+      } else if (!isLongThinking && isHighAccuracy) {
+        activeQuadId = 'quad-tl';
+        profile = {
+          icon: '⚡',
+          title: '敏捷直覺行動型',
+          desc: '你的視覺空間推演與工作記憶提取速度非常快！幾乎在看到目標的瞬間就能拆解出子目標並精準執行。'
+        };
+      } else if (!isLongThinking && !isHighAccuracy) {
+        activeQuadId = 'quad-bl';
+        profile = {
+          icon: '🚀',
+          title: '邊做邊試衝動型',
+          desc: '你習慣先動手再慢慢調整（試誤學習策略）。在面對複雜多步驟任務時，若能刻意練習「動手前先停 5 秒想好第一步」，效率會大幅躍升！'
+        };
+      } else {
+        activeQuadId = 'quad-br';
+        profile = {
+          icon: '🧩',
+          title: '高負荷卡關體驗型',
+          desc: '感受到後兩關「要先移開擋路珠子」時大腦工作記憶突然變得吃力嗎？這正是許多執行功能受限者在面對多步驟工作或寫報告時所經歷的真實大腦負荷！'
+        };
+      }
+
+      const activeQuadEl = document.getElementById(activeQuadId);
+      activeQuadEl.classList.remove('text-[#1E3A5F]/45');
+      activeQuadEl.classList.add('bg-[#52796F]/15', 'text-[#1E3A5F]');
+
+      document.getElementById('profile-icon').textContent = profile.icon;
+      document.getElementById('profile-title').textContent = profile.title;
+      document.getElementById('profile-desc').textContent = profile.desc;
+
+      // 計算 2D 座標點位置（X軸: 思考時間 0~7s -> 12%~88%; Y軸: 多餘步數 0~6步 -> 18%~82%）
+      const clampedX = Math.min(88, Math.max(12, 12 + (avgInit / 7) * 76));
+      const clampedY = Math.min(82, Math.max(18, 18 + (totalExtra / 6) * 64));
+      const dot = document.getElementById('quadrant-player-dot');
+      dot.style.left = `${clampedX}%`;
+      dot.style.top = `${clampedY}%`;
+
+      // 渲染 4 關步數效率對比長條圖
+      const barsContainer = document.getElementById('res-visual-bars');
+      barsContainer.innerHTML = '';
+      const maxBarMoves = Math.max(8, ...appState.results.map(r => r.actualMoves));
+
+      appState.results.forEach(res => {
+        const minPct = (res.minMoves / maxBarMoves) * 100;
+        const extraPct = (res.extraMoves / maxBarMoves) * 100;
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 text-[10px]';
+        row.innerHTML = `
+          <span class="w-11 font-bold text-[#1E3A5F]/75 shrink-0">第 ${res.levelId} 關</span>
+          <div class="flex-1 h-2.5 bg-[#F9F7F3] rounded-full overflow-hidden flex border border-[#1E3A5F]/10">
+            <div style="width: ${minPct}%" class="h-full bg-[#52796F]"></div>
+            <div style="width: ${extraPct}%" class="h-full bg-[#E09F3E]"></div>
+          </div>
+          <span class="w-16 text-right font-mono text-[#1E3A5F]/80 shrink-0">${res.actualMoves}/${res.minMoves}步 (${res.initTime.toFixed(1)}s)</span>
+        `;
+        barsContainer.appendChild(row);
+      });
+    }
+
+    // =========================================================
+    // 10. 事件監聽器綁定
+    // =========================================================
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      appState.results = [];
+      showScreen('game');
+      loadLevel(0);
+    });
+
+    // 全螢幕切換功能（保留純全螢幕切換，不強制鎖定橫向）
+    async function toggleFullScreenMode() {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const docEl = document.documentElement;
+          if (docEl.requestFullscreen) {
+            await docEl.requestFullscreen();
+          } else if (docEl.webkitRequestFullscreen) {
+            await docEl.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        // 部分 iOS Safari 不支援 Fullscreen API 時靜默略過
+      }
+    }
+
+    function updateFullScreenButtonUI() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const enterIcon = document.getElementById('icon-fs-enter');
+      const exitIcon = document.getElementById('icon-fs-exit');
+      const label = document.getElementById('text-fs-label');
+      if (isFs) {
+        enterIcon.classList.add('hidden');
+        exitIcon.classList.remove('hidden');
+        label.textContent = '退出全螢幕';
+      } else {
+        enterIcon.classList.remove('hidden');
+        exitIcon.classList.add('hidden');
+        label.textContent = '全螢幕';
+      }
+    }
+
+    document.getElementById('btn-fullscreen-toggle').addEventListener('click', toggleFullScreenMode);
+    document.addEventListener('fullscreenchange', updateFullScreenButtonUI);
+    document.addEventListener('webkitfullscreenchange', updateFullScreenButtonUI);
+
+    // 綁定支援拖曳與點擊的 Pointer 事件
+    dom.playBoardWrapper.addEventListener('pointerdown', handleBoardPointerDown);
+    window.addEventListener('pointermove', handleWindowPointerMove, { passive: true });
+    window.addEventListener('pointerup', handleWindowPointerUp);
+    window.addEventListener('pointercancel', () => {
+      if (dragState.isPointerDown) {
+        cleanupDragState();
+        appState.selectedPeg = null;
+        renderPlayBoard();
+      }
+    });
+
+    document.getElementById('btn-reset-level').addEventListener('click', () => {
+      if (appState.isTransitioning) return;
+      loadLevel(appState.currentLevelIdx);
+      setFeedback('🔄 已重置本關起始位置，請重新規劃步驟', 'active');
+    });
+
+    dom.btnNextLevel.addEventListener('click', () => {
+      dom.modalClear.classList.add('hidden');
+      if (appState.currentLevelIdx < LEVELS.length - 1) {
+        loadLevel(appState.currentLevelIdx + 1);
+      } else {
+        showFinalResults();
+      }
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      appState.results = [];
+      showScreen('game');
+      loadLevel(0);
+    });
+  </script>
+</body>
+</html>
